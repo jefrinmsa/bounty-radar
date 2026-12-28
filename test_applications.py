@@ -4,7 +4,7 @@ import applications as a
 from test_radar import issue
 
 REPO = "test/project"
-BODY = "Request activation. AI disclosure required."
+BODY = "Request activation. AI disclosure required. No upfront payment. Handle duplicate deliveries."
 def sample(**changes):
     return issue(**dict(dict(title="Bounty: API webhook fix $25",body=BODY),**changes))
 
@@ -19,7 +19,7 @@ class Applications(unittest.TestCase):
         self.assertFalse(a.plan(sample(comments=2),REPO,commenters(1),60,"me"))
 
     def test_skip(self):
-        for text in ["no bots", "deposit required","do not apply","deadline: 2022-01-01","human only","no AI"]:
+        for text in ["deposit of $10", "subscribe first", "no bots", "deposit required","do not apply","deadline: 2022-01-01","human only","no AI"]:
             self.assertIsNone(a.plan(sample(body=BODY+" "+text),REPO,[],60,"me"))
         for change in [dict(title="Bounty: poster $20"),dict(assignees=[1]),dict(body="Request activation."),dict(body="AI allowed"),dict(state="closed")]:
             self.assertIsNone(a.plan(sample(**change),REPO,[],60,"me"))

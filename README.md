@@ -30,8 +30,16 @@ Run Bounty Radar manually with the connection check to test. Without both secret
 - Both schedules target minutes 00, 05, 10 and so on in UTC. GitHub can delay or skip runs. Native scheduled workflows may stop after 60 days without repo activity.
 - Checks the latest 100 open Crust issues plus up to 300 hits each for GitHub bounty labels and titles. The search window is 24 hours. Some noisy mirrors are excluded.
 - Looks for owner, member or collaborator posts with a stated $10–50 reward. Treats USD stablecoins at face value. Uses CoinGecko public SOL/USD pricing when available. During price outages, includes 0.1–1 SOL with no USD estimate. Dollar signs are assumed USD. Powered by [CoinGecko](https://www.coingecko.com/).
-- Screens common fee requests, assignments, proposals and AI bans. Counts distinct non-team GitHub commenters who appear to be applying. Skips over 9 estimated applicants or 100 comments. The least crowded matches come first, up to eight per run.
+- Screens common fee requests, assignments, proposals and AI bans. Counts distinct non-team GitHub commenters who appear to be applying. Skips over 2 estimated applicants or 100 comments. The least crowded matches come first, up to eight per run.
 - Drafts, effort estimates and filters are heuristics. Check the current comments, eligibility, deadline, AI rules, required tools and payment terms. Wait for a written assignment before working. Never pay to apply or claim a reward.
 - Actions cache contains public issue and application identifiers and timestamps. Cache loss can cause repeat alerts. GitHub Actions logs contain counts, not private Telegram messages or credentials.
 
 [Actions schedule limits](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) · [Telegram bots](https://core.telegram.org/bots/tutorial)
+
+## Platform coverage
+The GitHub poster requires affirmative evidence of free entry and a concrete deliverable.
+Drafts use local rules to extract requirements and select checks. No hosted model or Dot is connected.
+Only GitHub auto-posts are automatically tracked. Public Superteam and OSS IssueHunt
+listing snapshots and GitHub references to all four external sites are discovery only.
+These sources are partial. Submission and comment counts are not applicant totals.
+See the platform step for per-source warnings. No application credential is passed to it.

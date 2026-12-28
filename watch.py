@@ -51,6 +51,8 @@ def watch(config):
         tag = "Maintainer update"
         if re.search(r"(?<![\w-])"+re.escape(username)+r"(?![\w-])",body,re.I):
             tag = "🔔 Maintainer mentioned you"
+            if re.search(r"(?i)\b(selected|approved|assigned|activated|please proceed|go ahead)\b",body):
+                tag = "🔔 Possible selection · read maintainer reply"
         if c["updated_at"] != c["created_at"]:
             tag += " (edited)"
         notify(f"comment:{c['id']}:{c['updated_at']}", tag, "@"+author+"\n"+body,

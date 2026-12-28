@@ -7,6 +7,7 @@ import time
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 import radar as r
+from tailored import detail, compose
 
 MARK = "<!-- bounty-radar-application-v1 -->"
 SKILLS = [
@@ -35,6 +36,17 @@ def plan(issue, repo, comments, sol, login):
     body = issue.get("body") or ""
     title = issue["title"]
     text = title+"\n"+body
+    # Evidence of no upfront cost and a concrete task are mandatory for posting.
+    free = r"(?i)\b(?:free to (?:apply|participate|enter)|no (?:upfront (?:costs?|payment|fees?)|fees?|costs?)|zero upfront (?:costs?|payment|fees?))\b"
+    if not re.search(free,text) or not detail(body):
+        return None
+    risks = r"(?i)deposit|subscribe|membership|purchase|stake\b|staking|gas\b|buy\b|paid plan|paywall|\bpay (?:a|the|us|to)|send funds|transfer funds|credit card|investment|escrow fee|processing fee|charge|upfront|fees?\b|costs?\b|not free|not (?:a )?no |dm me|discord|other applicants|external application|via email|off.platform|invite only|non.refundable|not accepting|no more|closed to|filled|on hold"
+    if re.search(risks,re.sub(free,"",text)+" "+ " ".join(c.get("body") or "" for c in comments)):
+        return None
+    if re.search(r"(?i)include (?:your|a link)|portfolio|specific format|use (?:the|this) template|answer (?:these|the following)|start (?:your|with)|magic word|estimated (?:time|hours)|\bETA\b|algora|issuehunt|dorahacks|superteam\.fun|no automation|no automated|manual only",text):
+        return None
+    if re.search(r"[@<>]|https?:|ignore previous",title,re.I):
+        return None
     if re.search(r"(?i)no (?:automated|bot)|(?:ai|bot|automated).{0,24}(?:not allowed|not accepted|banned|prohibited)|no (?:use of )?(?:generative )?ai|\b(?:fee required|pay to apply|pay upfront|application fee|bounty expired|must purchase|must buy|unpaid trial|no code generation)\b",text):
         return None
     if re.search(r"(?i)deadline",text):
@@ -73,8 +85,7 @@ def draft(issue, repo, match):
     topic, steps, _ = match
     queue = (" Please treat this as a backup request if another application of mine is selected. "
              "I'd take only one active slot." if repo == r.CRUST else "")
-    return (f"Hi, please consider me for #{issue['number']}. For {topic}, I'd {steps}. "
-            "I'd include the exact revision, a short reproduction guide and the limits of what the checks establish."
+    return (compose(issue["title"],issue["body"],steps)
             + queue + "\n\nThis application was submitted automatically using my skill filters. "
             "I use AI assistance and will review the work and disclose it in the PR. "
             "Please confirm assignment, scope and fee-free payout terms here before I start.\n\n"+MARK)
@@ -112,7 +123,8 @@ def attempt(repo, number, sol, sent):
     match = plan(issue,repo,comments,sol,login)
     if not match or f"applied:{issue['id']}" in sent:
         return False
-    comment = private_api(path+"/comments",{"body":draft(issue,repo,match)})
+    message = draft(issue,repo,match)
+    comment = private_api(path+"/comments",{"body":message})
     key = f"track:{repo}#{number}@{login}:"+comment["created_at"]
     now = int(time.time())
     r.remember(sent,key,now)
@@ -120,7 +132,7 @@ def attempt(repo, number, sol, sent):
     r.remember(sent,str(issue["id"]),now)
     r.send(f"📨 <b>Applied · {repo} #{number}</b>\n{match[2]} possible applicants before posting. "
            f"Monitoring replies and assignment.\n"
-           f'<a href="https://github.com/{repo}/issues/{number}#issuecomment-{comment["id"]}">View application</a>')
+           f'<a href="https://github.com/{repo}/issues/{number}#issuecomment-{comment["id"]}">View application</a>\n<pre>{r.html.escape(message.split(MARK)[0])}</pre>')
     return True
 
 def recover(sent):

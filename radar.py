@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 STATE = Path(".radar/sent.json")
 TEAM = {"OWNER", "MEMBER", "COLLABORATOR"}
 CRUST = "Solizardking/Crust"
-MAX_PEOPLE = 9
+MAX_PEOPLE = 2
 MONEY = re.compile(r"(?i)(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(USDC|USD|USDT|SOL)\b)")
 BLOCK = re.compile(r"(?i)bounty proposal|bounty alert|funding.{0,20}pending|no committed reward|proposed bounty|no (?:generative )?ai\b|ai.{0,18}(?:forbidden|not (?:permitted|allowed)|prohibited)|human.only|no compensation|unpaid|pay (?:a |an )?(?:fee|deposit)|registration fee|upfront fee|buy credits|must (?:stake|deposit)|bug bounty|penetration test|vulnerability hunting|exploit development")
 ASSIGNED = re.compile(r"(?i)activat(?:ed|ing) (?:for|as|@)|officially activated|assigned to @|slot (?:is )?(?:taken|filled|claimed)|approved by the owner|no longer available|bounty (?:closed|cancelled|paid)|please proceed")
@@ -99,20 +99,19 @@ def alert(repo, issue, reward, count):
     ai = "Disclosure required" if re.search(r"(?i)ai disclosure|disclose.{0,10}ai",body) else "Confirm AI permission first"
     note = "Star + fork before asking. One active slot. " if repo == CRUST else ""
     risk = "Unescrowed" if re.search(r"(?i)no escrow|not escrowed",body) else "Payment unverified"
-    draft = (f"Hi, I'd like to be considered for {repo} #{number}. My plan is to {plan}. "
-             "I'll disclose AI assistance and personally review the result. Could you confirm the assignment, "
-             "AI policy, reward and fee-free payout terms before I start?")
+    from tailored import compose
+    draft = compose(title,body,plan)+" I use AI assistance. Is that permitted, and is there any upfront cost?"
     return (f"<b>{html.escape(title)}</b>\n{repo} #{number} · {issue['created_at'][:16].replace('T',' ')} UTC\n"
             f"{reward} · ~{count} applicants · {effort}\n"
             + ("Deadline: "+deadline[1]+"\n" if deadline else "")
             + f"{risk} · {ai}\n{note}Never pay to apply or claim.\n"
             f'<a href="{url}">Read issue</a> · <a href="{url}#new_comment_field">Apply on GitHub</a>\n'
-            f"<b>Review and copy</b>\n<pre>{html.escape(draft)}</pre>")
+            f"<b>DRAFT · NOT SENT · verify requirements</b>\n<pre>{html.escape(draft)}</pre>")
 
 def discover(since):
     yield from github(f"repos/{CRUST}/issues", state="open", sort="created", direction="desc", since=since, per_page=100)
     for query in ["label:bounty", "bounty in:title -repo:bad-antics/lateralus-lang -repo:zhangjiayang6835-cyber/bounty-plaza"]:
-        for page in range(1,4):
+        for page in range(1,3 if query.startswith("label:") else 4):
             result = github("search/issues",q=f"is:issue is:open no:assignee created:>={since} "+query,
                             sort="created",order="desc",per_page=100,page=page)
             yield from result["items"]
@@ -139,7 +138,7 @@ def main():
     auto = live and bool(os.getenv("BOUNTY_APPLY_TOKEN","").strip()) and os.getenv("AUTO_APPLY")=="enabled"
     print("Auto-apply enabled" if auto else "Auto-apply inactive")
     if live and ("connected" not in sent or os.getenv("TEST_ALERT")=="true"):
-        send("✅ <b>Bounty Radar is connected</b>\nFive-minute schedule · GitHub issues under 24 hours old · up to 9 estimated applicants. Auto-apply: "+("on" if auto else "off"))
+        send("✅ <b>Bounty Radar is connected</b>\nFive-minute schedule · GitHub issues under 24 hours old · under 3 visible candidates. Auto-apply: "+("on" if auto else "off"))
         remember(sent,"connected",now)
     try:
         sol = float(fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd")["solana"]["usd"])
@@ -168,6 +167,12 @@ def main():
                 errors += 1
                 continue
             n = applicants(comments)
+            if n is None or item["comments"] != len(comments):
+                continue
+            n = max(n,len({c["user"]["login"].lower() for c in comments if c["author_association"] not in TEAM}))
+            from applications import SKILLS
+            if not any(re.search(pattern,item["title"]+" "+(item.get("body") or ""),re.I) for pattern,_,_ in SKILLS):
+                continue
             if auto and n is not None and n < 3:
                 from applications import plan, attempt, account
                 if plan(item,repo,comments,sol,account()):
@@ -193,6 +198,10 @@ def main():
             time.sleep(1.1)
             send(message)
             remember(sent,key,now)
+            if "https://github.com/" in message:
+                link=re.search(r'https://github.com/[\w.-]+/[\w.-]+/issues/\d+',message)
+                if link:
+                    remember(sent,link[0],now)
         else:
             print(message.encode("ascii","replace").decode() if "--preview" in sys.argv else "Match ready")
     if errors:
