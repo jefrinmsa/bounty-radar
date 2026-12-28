@@ -26,7 +26,16 @@ jobs:
           path: .radar/sent.json
           key: sent-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: sent-v1-
+      - name: Check application replies and assignment
+        if: vars.ISSUE_WATCH != ''
+        env:
+          ISSUE_WATCH: ${{ vars.ISSUE_WATCH }}
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 watch.py
       - name: Scan for new opportunities
+        if: "!cancelled()"
         env:
           GH_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

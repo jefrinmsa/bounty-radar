@@ -135,7 +135,7 @@ def main():
         print("Preview only. Telegram secrets missing or preview selected.")
     now = int(time.time())
     since = dt.datetime.fromtimestamp(now-86400, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    sent = {k:v for k,v in json.loads(STATE.read_text()).items() if k=="connected" or now-v < 172800} if STATE.exists() else {}
+    sent = {k:v for k,v in json.loads(STATE.read_text()).items() if k=="connected" or k.startswith("watch:") or now-v < 172800} if STATE.exists() else {}
     if live and ("connected" not in sent or os.getenv("TEST_ALERT")=="true"):
         send("✅ <b>Bounty Radar is connected</b>\nFive-minute schedule · GitHub issues under 24 hours old · up to 9 estimated applicants. Review each draft. No automatic applications.")
         remember(sent,"connected",now)
