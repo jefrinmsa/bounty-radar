@@ -24,6 +24,12 @@ def decide(data, login):
     return True, "BS-01 completed, no active slots"
 
 def check(login):
+    # Missing/unavailable variables must never silently lift the payout hold.
+    if os.getenv("CRUST_PAYMENT_HOLD") != "released":
+        return False, "payment verification hold, manual release required"
+    return assignment_check(login)
+
+def assignment_check(login):
     try:
         headers = {"Accept":"application/vnd.github.raw+json","Cache-Control":"no-cache"}
         if os.getenv("GH_TOKEN"):
@@ -37,7 +43,7 @@ def report(sent,now,login):
     allowed, reason = check(login)
     state = "ELIGIBLE" if allowed else "PAUSED"
     print(f"Crust applications: {state} ({reason}). Other repositories: normal filters.")
-    key = "crust-lock:"+state
+    key = "crust-lock:"+state+(":payment" if "payment verification hold" in reason else "")
     if key not in sent:
         try:
             r.send(f"<b>Crust applications · {state}</b>\n{reason}. Other repositories keep their usual filters. "

@@ -45,6 +45,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TEST_ALERT: ${{ inputs.test_alert }}
+          CRUST_PAYMENT_HOLD: ${{ vars.CRUST_PAYMENT_HOLD }}
           AUTO_APPLY: ${{ vars.AUTO_APPLY }}
           BOUNTY_APPLY_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.BOUNTY_APPLY_TOKEN || '' }}
         run: python3 radar.py

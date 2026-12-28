@@ -20,10 +20,21 @@ class LockTests(unittest.TestCase):
         self.assertTrue(lock.decide(ledger(done),"ME")[0])
         self.assertTrue(lock.decide(ledger(slot(status="paid",paid_at="2027-01-01")),"me")[0])
 
+    def test_payment_hold(self):
+        with patch.dict(lock.os.environ, {}, clear=True), patch.object(lock,"assignment_check",return_value=(True,"done")) as ledger_check:
+            self.assertFalse(lock.check("me")[0])
+            lock.os.environ["CRUST_PAYMENT_HOLD"]="enabled"
+            self.assertFalse(lock.check("me")[0])
+            ledger_check.assert_not_called()
+            lock.os.environ["CRUST_PAYMENT_HOLD"]="released"
+            self.assertTrue(lock.check("me")[0])
+            ledger_check.return_value=(False,"still active")
+            self.assertFalse(lock.check("me")[0])
+
     def test_fail_closed(self):
         with patch.object(a.r,"fetch",side_effect=[RuntimeError(),{}]):
             for _ in range(2):
-                self.assertFalse(lock.check("me")[0])
+                self.assertFalse(lock.assignment_check("me")[0])
 
     def test_final_write_gate(self):
         for repo,allowed,expected in [(a.r.CRUST,False,False),(a.r.CRUST.lower(),False,False),
