@@ -9,6 +9,10 @@ on:
         description: UTC trigger timestamp supplied by the Cloudflare scheduler
         type: string
         required: false
+      status_test:
+        type: boolean
+        description: Send current BS-01 public status once
+        default: false
       test_alert:
         type: boolean
         description: Send an extra Telegram connection check
@@ -49,6 +53,14 @@ jobs:
           AUTO_APPLY: ${{ vars.AUTO_APPLY }}
           BOUNTY_APPLY_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.BOUNTY_APPLY_TOKEN || '' }}
         run: python3 radar.py
+      - name: Check BS-01 acceptance and universal claim window
+        if: "!cancelled()"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATUS_TEST: ${{ inputs.status_test }}
+        run: python3 milestones.py
       - name: Verify Crust payouts on Solana
         if: "!cancelled()"
         timeout-minutes: 2
