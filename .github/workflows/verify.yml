@@ -1,0 +1,39 @@
+name: Verify auto-apply without posting
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Run simulated application and monitoring tests
+        run: python3 -m unittest -v
+      - name: Verify application identity and public repository permission
+        env:
+          BOUNTY_APPLY_TOKEN: ${{ secrets.BOUNTY_APPLY_TOKEN }}
+          AUTO_APPLY: ${{ vars.AUTO_APPLY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import applications as a
+          from urllib.request import Request, build_opener
+          if os.environ["AUTO_APPLY"] != "enabled":
+              raise SystemExit("Auto-apply disabled")
+          if a.private_api("user")["login"].lower() != a.account():
+              raise SystemExit("Account mismatch")
+          print("Verified token owner matches repository owner")
+          req = Request("https://api.github.com/user",headers={"Authorization":"Bearer "+os.environ["BOUNTY_APPLY_TOKEN"].strip()})
+          with build_opener(a.NoRedirect).open(req,timeout=15) as response:
+              scopes = {s.strip() for s in response.headers.get("X-OAuth-Scopes","").split(",")}
+          if "public_repo" not in scopes and "repo" not in scopes:
+              raise SystemExit("Missing public_repo permission")
+          print("Verified public repository write scope")
+          if scopes != {"public_repo"}:
+              print("::warning::Token permissions exceed public_repo")
+          print("No comment submitted")
+          PY
