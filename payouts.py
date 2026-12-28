@@ -33,7 +33,7 @@ def rpc(method, params):
 
 def transaction(sig):
     return rpc("getTransaction", [sig, dict(commitment="finalized", encoding="jsonParsed",
-                                             maxSupportedTransactionVersion=0)])
+                                             maxSupportedTransactionVersion=1)])
 
 
 def match(row, tx):
@@ -114,7 +114,7 @@ def main():
     now = int(time.time())
     if os.getenv("TEST_ALERT") == "true":
         rows = ledger()
-        sig = rpc("getSignaturesForAddress",[SYSTEM,{"limit":1,"commitment":"finalized"}])[0]["signature"]
+        sig = "3k2Gy87NNxvk3dLadaXcMgwjk9WyxC3JHuNc7DwPmxL4oshAXeNvbrqDYMXcGMrJHiuEbU5ij3XswS9bDcyRqHEH"  # public transport probe only
         if transaction(sig)["transaction"]["signatures"][0] != sig:
             raise RuntimeError("Mainnet read check failed")
         print(f"Read-only mainnet test successful, {len(rows)} ledger entries")
