@@ -49,6 +49,15 @@ jobs:
           AUTO_APPLY: ${{ vars.AUTO_APPLY }}
           BOUNTY_APPLY_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.BOUNTY_APPLY_TOKEN || '' }}
         run: python3 radar.py
+      - name: Verify Crust payouts on Solana
+        if: "!cancelled()"
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_ALERT: ${{ inputs.test_alert }}
+        run: python3 payouts.py
       - name: Check public platform feeds and linked GitHub issues
         if: "!cancelled()"
         timeout-minutes: 2

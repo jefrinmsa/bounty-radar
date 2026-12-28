@@ -54,3 +54,14 @@ still apply. An issue closure or PR merge by itself cannot release the lock.
 Keep ISSUE_WATCH on #949 for review alerts. Mention BS-01 or #949 in the PR
 title or description. Reviews and comments are checked for matching PRs among
 the 100 most recently updated Crust PRs.
+
+## Payment hold and receipt watch
+CRUST_PAYMENT_HOLD must explicitly be set to released after review before the
+assignment check can allow posting. A payment alert never lifts this hold.
+The scheduled radar checks published Crust receipts Dec 30 and 31 2026
+across IST and UTC. It matches unique paid signatures to finalized mainnet
+transactions, amounts and recipient balance increases for direct SOL or USDC
+transfers. It does not verify private wallet identities, exchange rates or
+unpublished payments. Ambiguous or failed matches do not generate payment
+alerts. Cache loss can cause repeats. Test mode also probes a public mainnet
+transaction without representing it as a payout.
