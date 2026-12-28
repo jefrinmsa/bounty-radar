@@ -1,6 +1,14 @@
 # Bounty Radar
 
-A read-only GitHub issue monitor with private Telegram alerts. It never posts an application, signs a transaction or uses a paid AI service. Drafts use task-specific templates.
+A GitHub issue monitor with private Telegram alerts and optional automatic applications. Drafts use task-specific templates. No paid AI service is required.
+
+## Automatic applications and follow-up
+
+Set the repository variable AUTO_APPLY to enabled and add the Actions secret BOUNTY_APPLY_TOKEN for the GitHub repository owner. To pause posting, change AUTO_APPLY to disabled or remove the secret. Alerts and existing watches stay active. A classic public_repo token has broad public repository write permissions. Use a dedicated short expiration, trust only reviewed workflow code and revoke unused tokens.
+
+Only the main branch gets the application token. Both scheduled and manually dispatched main runs can post. The scanner checks for a matching skill, an invitation to apply by comment, affirmative AI language and fewer than three distinct outside commenters. It counts even ambiguous outside comments against that limit. It rejects known fee, closed, claimed and restricted listings, checks current comments again and skips issues already commented on by the account. These heuristics cannot detect private applications, guarantee payment, enforce unseen rules or prevent a concurrent applicant arriving during submission.
+
+Successful applications get a Telegram receipt and an issue watch. The monitor checks direct assignment and new or edited maintainer replies. It periodically looks for the application marker in open GitHub issues to recover watches after cache eviction. The optional ISSUE_WATCH variable independently tracks an existing manual application using owner/repo#number@login:UTCtimestamp.
 
 ## Run
 
@@ -18,6 +26,6 @@ Run Bounty Radar manually with the connection check to test. Without both secret
 - Looks for owner, member or collaborator posts with a stated $10–50 reward. Treats USD stablecoins at face value. Uses CoinGecko public SOL/USD pricing when available. During price outages, includes 0.1–1 SOL with no USD estimate. Dollar signs are assumed USD. Powered by [CoinGecko](https://www.coingecko.com/).
 - Screens common fee requests, assignments, proposals and AI bans. Counts distinct non-team GitHub commenters who appear to be applying. Skips over 9 estimated applicants or 100 comments. The least crowded matches come first, up to eight per run.
 - Drafts, effort estimates and filters are heuristics. Check the current comments, eligibility, deadline, AI rules, required tools and payment terms. Wait for a written assignment before working. Never pay to apply or claim a reward.
-- Only successful deliveries are recorded. Actions cache contains public issue IDs and timestamps only. Cache loss can cause repeat alerts. GitHub Actions logs contain counts, not private Telegram messages or credentials.
+- Actions cache contains public issue and application identifiers and timestamps. Cache loss can cause repeat alerts. GitHub Actions logs contain counts, not private Telegram messages or credentials.
 
 [Actions schedule limits](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) · [Telegram bots](https://core.telegram.org/bots/tutorial)

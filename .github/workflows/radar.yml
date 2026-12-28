@@ -1,7 +1,7 @@
 name: Bounty Radar
 on:
   schedule:
-    - cron: '2-59/5 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       test_alert:
@@ -27,7 +27,6 @@ jobs:
           key: sent-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: sent-v1-
       - name: Check application replies and assignment
-        if: vars.ISSUE_WATCH != ''
         env:
           ISSUE_WATCH: ${{ vars.ISSUE_WATCH }}
           GH_TOKEN: ${{ github.token }}
@@ -41,6 +40,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TEST_ALERT: ${{ inputs.test_alert }}
+          AUTO_APPLY: ${{ vars.AUTO_APPLY }}
+          BOUNTY_APPLY_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.BOUNTY_APPLY_TOKEN || '' }}
         run: python3 radar.py
       - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         if: always() && hashFiles('.radar/sent.json') != '' && env.STATE_CHANGED == 'yes'

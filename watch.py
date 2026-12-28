@@ -57,5 +57,27 @@ def watch(config):
                url+"#issuecomment-"+str(c["id"]))
     print(f"Application watch checked: {count} maintainer updates, assigned to applicant: {assigned}")
 
+def monitor():
+    from applications import recover
+    sent = json.loads(STATE.read_text()) if STATE.exists() else {}
+    failed = False
+    configs = {os.environ.get("ISSUE_WATCH","")}
+    if "connected" not in sent or time.time()-sent.get("recovered",0)>21600:
+        try:
+            recover(sent)
+            remember(sent,"recovered",int(time.time()))
+        except RuntimeError:
+            print("Watch recovery failed")
+            failed = True
+    configs.update(k[6:] for k in sent if k.startswith("track:"))
+    for config in sorted(configs-{""}):
+        try:
+            watch(config)
+        except RuntimeError:
+            print("Watch request failed")
+            failed = True
+    if failed:
+        raise SystemExit("Incomplete watch check")
+
 if __name__ == "__main__":
-    watch(os.environ["ISSUE_WATCH"])
+    monitor()

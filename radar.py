@@ -135,9 +135,11 @@ def main():
         print("Preview only. Telegram secrets missing or preview selected.")
     now = int(time.time())
     since = dt.datetime.fromtimestamp(now-86400, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    sent = {k:v for k,v in json.loads(STATE.read_text()).items() if k=="connected" or k.startswith("watch:") or now-v < 172800} if STATE.exists() else {}
+    sent = {k:v for k,v in json.loads(STATE.read_text()).items() if k=="connected" or k.startswith(("watch:","track:")) or now-v < 172800} if STATE.exists() else {}
+    auto = live and bool(os.getenv("BOUNTY_APPLY_TOKEN","").strip()) and os.getenv("AUTO_APPLY")=="enabled"
+    print("Auto-apply enabled" if auto else "Auto-apply inactive")
     if live and ("connected" not in sent or os.getenv("TEST_ALERT")=="true"):
-        send("✅ <b>Bounty Radar is connected</b>\nFive-minute schedule · GitHub issues under 24 hours old · up to 9 estimated applicants. Review each draft. No automatic applications.")
+        send("✅ <b>Bounty Radar is connected</b>\nFive-minute schedule · GitHub issues under 24 hours old · up to 9 estimated applicants. Auto-apply: "+("on" if auto else "off"))
         remember(sent,"connected",now)
     try:
         sol = float(fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd")["solana"]["usd"])
@@ -148,7 +150,7 @@ def main():
     try:
         for item in discover(since):
             key = str(item["id"])
-            if item["created_at"] < since or key in seen or key in sent:
+            if item["created_at"] < since or key in seen or (key in sent and not auto):
                 continue
             seen.add(key)
             reward = eligible(item,sol)
@@ -166,6 +168,20 @@ def main():
                 errors += 1
                 continue
             n = applicants(comments)
+            if auto and n is not None and n < 3:
+                from applications import plan, attempt, account
+                if plan(item,repo,comments,sol,account()):
+                    try:
+                        if attempt(repo,item["number"],sol,sent):
+                            time.sleep(2)
+                            continue
+                    except RuntimeError as exc:
+                        print(exc)
+                        errors += 1
+                        auto = False
+                        send("⚠️ Auto-application could not be confirmed. Check GitHub activity and token permissions.")
+            if key in sent:
+                continue
             if n is not None and n <= MAX_PEOPLE:
                 candidates.append((n, -item["id"], key, alert(repo,item,reward,n)))
     except RuntimeError as exc:
