@@ -1,0 +1,35 @@
+name: Pair Telegram
+on: workflow_dispatch
+permissions: {}
+jobs:
+  pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Seal verified chat ID for repository owner
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHALLENGE: ${{ secrets.PAIR_CODE }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        shell: python
+        run: |
+          import os, ctypes as c, base64, json, urllib.request as u
+          code = os.environ["CHALLENGE"].strip()
+          token = os.environ["TOKEN"].strip()
+          if os.environ["CHAT"] or not code or not token:
+              raise SystemExit("Already paired or missing setup secrets")
+          try:
+              with u.urlopen("https://api.telegram.org/bot"+token+"/getUpdates?limit=100", timeout=20) as r:
+                  messages = [v.get("message", {}) for v in json.load(r)["result"]]
+          except Exception:
+              raise SystemExit("Check Telegram token and dedicated bot status") from None
+          ids = {m["chat"]["id"] for m in messages if m.get("text") == "/start "+code and m["chat"]["type"] == "private"}
+          if len(ids) != 1:
+              raise SystemExit("Waiting for private pairing message")
+          sodium = c.CDLL("libsodium.so.23")
+          if sodium.sodium_init() < 0: raise SystemExit(1)
+          key = base64.b64decode("+V/M77HeePwechRICnbR2krhlqFn6pu3+K7xaAPGoEo=")
+          data = str(ids.pop()).encode()
+          out = c.create_string_buffer(len(data)+48)
+          if sodium.crypto_box_seal(out,data,c.c_ulonglong(len(data)),key): raise SystemExit(1)
+          print("SEALED_CHAT="+base64.b64encode(out.raw).decode())
