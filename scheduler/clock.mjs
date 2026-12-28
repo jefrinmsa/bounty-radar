@@ -7,11 +7,17 @@ export default {
       console.warn('Awaiting configuration', stamp);
       return;
     }
+    const token = env.RADAR_DISPATCH_TOKEN.trim()
+      .replace(/^(?:Authorization:\s*)?(?:Bearer|token)\s+/i, '')
+      .replace(/^(['"])(.*)\1$/, '$2').trim();
+    if (!/^github_pat_[A-Za-z0-9_]+$/.test(token)) {
+      throw new Error('Expected a fine-grained GitHub token in RADAR_DISPATCH_TOKEN');
+    }
     const response = await fetch(endpoint, {
       method: 'POST',
       redirect: 'manual',
       headers: {
-        Authorization: 'Bearer ' + env.RADAR_DISPATCH_TOKEN.trim(),
+        Authorization: 'Bearer ' + token,
         Accept: 'application/vnd.github+json',
         'User-Agent': 'bounty-radar-clock',
         'Content-Type': 'application/json'
