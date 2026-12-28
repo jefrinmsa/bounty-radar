@@ -1,0 +1,40 @@
+name: Bounty Radar
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        type: boolean
+        description: Send an extra Telegram connection check
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: radar
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: .radar/sent.json
+          key: sent-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: sent-v1-
+      - name: Scan for new opportunities
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_ALERT: ${{ inputs.test_alert }}
+        run: python3 radar.py
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        if: always() && hashFiles('.radar/sent.json') != '' && env.STATE_CHANGED == 'yes'
+        with:
+          path: .radar/sent.json
+          key: sent-v1-${{ github.run_id }}-${{ github.run_attempt }}
