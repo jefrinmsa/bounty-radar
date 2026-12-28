@@ -62,6 +62,8 @@ def eligible(item, sol):
     body = item.get("body") or ""
     title = item["title"]
     text = title + "\n" + body
+    if re.search(r"(?i)listing-submission|gas to commit|requires? (?:gas|a deposit)|activation invitation|allocated .{0,40}for you|reserved for @|already assigned", text):
+        return None
     if re.search(r"(?i)bounty[-_](plaza|bot|board|scout)|floky-board|lateralus-lang|sn-monetization-runtime",item["repository_url"]):
         return None
     if re.search(r"(?i)\w+/[\w.-]+#\d+|\[bounty\].*\[bounty",title):
@@ -79,7 +81,7 @@ def applicants(comments):
     for c in comments:
         body = c.get("body") or ""
         if c["author_association"] in TEAM:
-            if ASSIGNED.search(body):
+            if ASSIGNED.search(body) or re.search(r"(?i)approved as your|your (?:one )?active (?:assignment|slot)", body):
                 return None
         elif c["user"]["type"] != "Bot" and re.search(
             r"(?i)attempt|claim|activat|assign|request|queue|interested|work on|take this|apply|proposal|my plan|pick this|i.d like|backup", body):
