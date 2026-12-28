@@ -9,7 +9,7 @@ export default {
     }
     const response = await fetch(endpoint, {
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       headers: {
         Authorization: 'Bearer ' + env.RADAR_DISPATCH_TOKEN.trim(),
         Accept: 'application/vnd.github+json',
