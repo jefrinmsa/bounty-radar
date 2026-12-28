@@ -1,9 +1,14 @@
 name: Bounty Radar
+run-name: ${{ inputs.cloudflare_tick && format('Cloudflare tick {0}', inputs.cloudflare_tick) || format('Bounty Radar · {0}', github.event_name) }}
 on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
+      cloudflare_tick:
+        description: UTC trigger timestamp supplied by the Cloudflare scheduler
+        type: string
+        required: false
       test_alert:
         type: boolean
         description: Send an extra Telegram connection check
