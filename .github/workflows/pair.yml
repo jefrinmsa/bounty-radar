@@ -23,10 +23,11 @@ jobs:
                   messages = [v.get("message", {}) for v in json.load(r)["result"]]
           except Exception:
               raise SystemExit("Check Telegram token and dedicated bot status") from None
-          ids = {m["chat"]["id"] for m in messages if m.get("text") == "/start "+code and m["chat"]["type"] == "private"}
+          ids = {m["chat"]["id"] for m in messages if m.get("text","").split() == ["/start",code] and m["chat"]["type"] == "private"}
           if len(ids) != 1:
               raise SystemExit("Waiting for private pairing message")
-          sodium = c.CDLL("libsodium.so.23")
+          from ctypes.util import find_library
+          sodium = c.CDLL(find_library("sodium") or "libsodium.so.23")
           if sodium.sodium_init() < 0: raise SystemExit(1)
           key = base64.b64decode("+V/M77HeePwechRICnbR2krhlqFn6pu3+K7xaAPGoEo=")
           data = str(ids.pop()).encode()
