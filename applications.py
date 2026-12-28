@@ -8,6 +8,7 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 import radar as r
 import crust_lock
+import reputation
 from tailored import detail, compose
 
 MARK = "<!-- bounty-radar-application-v1 -->"
@@ -39,7 +40,9 @@ def plan(issue, repo, comments, sol, login):
     text = title+"\n"+body
     # Evidence of no upfront cost and a concrete task are mandatory for posting.
     free = r"(?i)\b(?:free to (?:apply|participate|enter)|no (?:upfront (?:costs?|payment|fees?)|fees?|costs?)|zero upfront (?:costs?|payment|fees?))\b"
-    if not re.search(free,text) or not detail(body):
+    if reputation.FEES.search(reputation.FREE.sub("",text)) or not re.search(free,text) or not detail(body):
+        return None
+    if re.search(r"(?i)not free|not (?:always |entirely )?free|not .*?no upfront|free to apply (?:but|only)|paid subscription|unpaid|scam|disputed|not been paid|didn.t pay|only after paying",text+" "+" ".join(c.get("body") or "" for c in comments)):
         return None
     risks = r"(?i)deposit|subscribe|membership|purchase|stake\b|staking|gas\b|buy\b|paid plan|paywall|\bpay (?:a|the|us|to)|send funds|transfer funds|credit card|investment|escrow fee|processing fee|charge|upfront|fees?\b|costs?\b|not free|not (?:a )?no |dm me|discord|other applicants|external application|via email|off.platform|invite only|non.refundable|not accepting|no more|closed to|filled|on hold"
     if re.search(risks,re.sub(free,"",text)+" "+ " ".join(c.get("body") or "" for c in comments)):
@@ -116,12 +119,19 @@ def attempt(repo, number, sol, sent):
     issue = r.github(path)
     if issue["repository_url"]!="https://api.github.com/repos/"+repo or issue["number"] != number:
         return False
+    evidence = reputation.verify(repo,issue)
+    if not evidence:
+        return False
+    previous, signature = evidence
+    print('Verified prior payout for same sponsor and repository')
     if crust_lock.is_crust(repo):
         fork = r.github(f"repos/{login}/Crust")
         if fork.get("parent",{}).get("full_name") != repo:
             return False
     comments = r.github(path+"/comments",per_page=100)
     match = plan(issue,repo,comments,sol,login)
+    if len({c["user"]["login"].lower() for c in comments if c["user"]["login"].lower()!=issue.get("user",{}).get("login","").lower()})>=3:
+        return False
     if not match or f"applied:{issue['id']}" in sent:
         return False
     message = draft(issue,repo,match)
@@ -136,6 +146,7 @@ def attempt(repo, number, sol, sent):
     r.remember(sent,str(issue["id"]),now)
     r.send(f"📨 <b>Applied · {repo} #{number}</b>\n{match[2]} possible applicants before posting. "
            f"Monitoring replies and assignment.\n"
+           f'<a href="{previous}">Prior bounty</a> · <a href="https://solscan.io/tx/{signature}">Verified transfer</a>\n'
            f'<a href="https://github.com/{repo}/issues/{number}#issuecomment-{comment["id"]}">View application</a>\n<pre>{r.html.escape(message.split(MARK)[0])}</pre>')
     return True
 

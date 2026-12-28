@@ -18,4 +18,4 @@ class PlatformTests(unittest.TestCase):
             page.assert_not_called()
     def test_window(self):
         self.assertTrue(feeds.fresh("1970-01-01T00:00:01Z",86400))
-        self.assertFalse(feeds.fresh("1970-01-01T00:00:00Z",86400))
+        self.assertFalse(feeds.fresh("1970-01-01T00:00:00Z",604800))

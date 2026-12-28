@@ -40,7 +40,7 @@ class LockTests(unittest.TestCase):
         for repo,allowed,expected in [(a.r.CRUST,False,False),(a.r.CRUST.lower(),False,False),
                                      (a.r.CRUST,True,True),("test/project",False,True)]:
             x=sample(repository_url="https://api.github.com/repos/"+repo)
-            with patch.object(a,"account",return_value="me"),patch.object(a,"private_api") as api, patch.object(a.r,"github") as gh, patch.object(a.r,"send"), patch.object(a.r,"remember"), patch.object(lock,"check",return_value=(allowed,"test")) as check:
+            with patch.object(a.reputation,"verify",return_value=("https://github.com/test/project/issues/1","a"*88)),patch.object(a,"account",return_value="me"),patch.object(a,"private_api") as api, patch.object(a.r,"github") as gh, patch.object(a.r,"send"), patch.object(a.r,"remember"), patch.object(lock,"check",return_value=(allowed,"test")) as check:
                 api.side_effect=[{"login":"me"},{"created_at":"now","id":4}]
                 gh.side_effect=[x]+([{"parent":{"full_name":repo}}] if lock.is_crust(repo) else [])+[[]]
                 self.assertEqual(a.attempt(repo,10,60,{}),expected)

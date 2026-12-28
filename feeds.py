@@ -17,7 +17,7 @@ def page(url):
         return res.read(4000000).decode()
 
 def fresh(date,now):
-    return 0 <= now-dt.datetime.fromisoformat(date.replace("Z","+00:00")).timestamp() < 86400
+    return 0 <= now-dt.datetime.fromisoformat(date.replace("Z","+00:00")).timestamp() < r.WINDOW
 
 def superteam(now):
     rows = r.fetch("https://earn.superteam.fun/api/listings", HEADERS)
@@ -66,7 +66,7 @@ def linked(x,now,source):
     yield url,x["title"],body,f'{x["comments"]} GitHub comments, platform applicant count unknown'
 
 def mentions(domain,now):
-    since=dt.datetime.fromtimestamp(now-86400,dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    since=dt.datetime.fromtimestamp(now-r.WINDOW,dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     results=r.github("search/issues",q=f'is:open is:issue no:assignee created:>={since} "{domain}" in:body',per_page=100)
     for x in results["items"]:
         if domain in (x.get("body") or "").lower() and re.search("bounty|reward",x["title"]+(x.get("body") or ""),re.I):
@@ -76,6 +76,7 @@ def main():
     now=int(time.time())
     sent=json.loads(r.STATE.read_text()) if r.STATE.exists() else {}
     live=bool(os.getenv("TELEGRAM_BOT_TOKEN") and os.getenv("TELEGRAM_CHAT_ID"))
+    import reputation
     sources={"Superteam":superteam,"IssueHunt":issuehunt}
     for domain in ("algora.io","dorahacks.io","issuehunt.io","superteam.fun"):
         sources[domain+" via GitHub"]=lambda t,d=domain:mentions(d,t)
@@ -84,14 +85,14 @@ def main():
             hits=0
             for url,title,body,info in source(now):
                 text=title+" "+body
-                if url in sent or r.BLOCK.search(text) or re.search(r"(?i)deposit required|stake required|must buy|entry fee|subscription required|bounty digest|bounty board",text):
+                if url in sent or reputation.FEES.search(reputation.FREE.sub("",text)) or r.BLOCK.search(text) or re.search(r"(?i)deposit required|stake required|must buy|entry fee|subscription required|bounty digest|bounty board",text):
                     continue
                 steps=next((steps for pattern,_,steps in SKILLS if re.search(pattern,text,re.I)),None)
                 if not steps:
                     continue
                 hits+=1
                 draft=compose(title,body,steps)+" Is AI assistance permitted and is participation free?"
-                msg=(f"<b>REVIEW ONLY · NOT SENT · {name}</b>\n{html.escape(title[:155])}\n{html.escape(info)}\n"
+                msg=(f"<b>UNVERIFIED · NOT SENT · {name}</b>\n{html.escape(title[:155])}\n{html.escape(info)}\n"
                      f'Check costs and rules before applying. <a href="{url}">Read listing</a>\n'
                      f"Private draft for review only\n<pre>{html.escape(draft)}</pre>")
                 if live:

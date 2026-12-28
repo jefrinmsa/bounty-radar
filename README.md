@@ -28,7 +28,7 @@ Run Bounty Radar manually with the connection check to test. Without both secret
 ## Scope
 
 - Both schedules target minutes 00, 05, 10 and so on in UTC. GitHub can delay or skip runs. Native scheduled workflows may stop after 60 days without repo activity.
-- Checks the latest 100 open Crust issues plus up to 300 hits each for GitHub bounty labels and titles. The search window is 24 hours. Some noisy mirrors are excluded.
+- Checks the latest 100 open Crust issues plus up to 300 hits each for GitHub bounty labels and titles. The search window is seven days. GitHub search uses fewer than three comments and rotates overflow pages. Some noisy mirrors are excluded.
 - Looks for owner, member or collaborator posts with a stated $10–50 reward. Treats USD stablecoins at face value. Uses CoinGecko public SOL/USD pricing when available. During price outages, includes 0.1–1 SOL with no USD estimate. Dollar signs are assumed USD. Powered by [CoinGecko](https://www.coingecko.com/).
 - Screens common fee requests, assignments, proposals and AI bans. Counts distinct non-team GitHub commenters who appear to be applying. Skips over 2 estimated applicants or 100 comments. The least crowded matches come first, up to eight per run.
 - Drafts, effort estimates and filters are heuristics. Check the current comments, eligibility, deadline, AI rules, required tools and payment terms. Wait for a written assignment before working. Never pay to apply or claim a reward.
@@ -65,3 +65,17 @@ transfers. It does not verify private wallet identities, exchange rates or
 unpublished payments. Ambiguous or failed matches do not generate payment
 alerts. Cache loss can cause repeats. Test mode also probes a public mainnet
 transaction without representing it as a payout.
+
+## Previous payout evidence
+
+Only GitHub can auto-post. Before any application, inspect the same project's
+100 most recently updated closed issues and up to five matching completed bounties.
+Require the same sponsor account, a single SOL or USDC amount in the title,
+a public Solscan receipt identifying the assigned winner, and a separate winner
+acknowledgment referencing that signature. Verify the finalized mainnet transfer,
+amount, time and recipient balance increase. This corroborates a past payout only.
+Private payments, other chains, missing history or verification outages stay
+unverified. No evidence guarantees future payment or independently identifies
+private wallet owners. Applicant counts reflect visible GitHub activity only.
+Matching leads without verification get a Telegram draft. Known fee requests
+are screened out. Crust remains subject to its separate manual hold.

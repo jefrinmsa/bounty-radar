@@ -26,7 +26,7 @@ class Applications(unittest.TestCase):
 
     def test_application_and_tracking(self):
         sent = {}
-        with patch.object(a,"account",return_value="me"),patch.object(a,"private_api") as api, \
+        with patch.object(a.reputation,"verify",return_value=("https://github.com/test/project/issues/1","a"*88)),patch.object(a,"account",return_value="me"),patch.object(a,"private_api") as api, \
              patch.object(a.r,"github") as gh,patch.object(a.r,"send") as send, \
              patch.object(a.r,"remember",side_effect=lambda s,k,v:s.update({k:v})):
             api.side_effect = [{"login":"me"},{"id":99,"created_at":"2026-12-28T00:00:00Z"},{"login":"me"}]

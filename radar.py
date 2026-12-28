@@ -14,6 +14,7 @@ STATE = Path(".radar/sent.json")
 TEAM = {"OWNER", "MEMBER", "COLLABORATOR"}
 CRUST = "Solizardking/Crust"
 MAX_PEOPLE = 2
+WINDOW = 7 * 86400
 MONEY = re.compile(r"(?i)(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(USDC|USD|USDT|SOL)\b)")
 BLOCK = re.compile(r"(?i)bounty proposal|bounty alert|funding.{0,20}pending|no committed reward|proposed bounty|no (?:generative )?ai\b|ai.{0,18}(?:forbidden|not (?:permitted|allowed)|prohibited)|human.only|no compensation|unpaid|pay (?:a |an )?(?:fee|deposit)|registration fee|upfront fee|buy credits|must (?:stake|deposit)|bug bounty|penetration test|vulnerability hunting|exploit development")
 ASSIGNED = re.compile(r"(?i)activat(?:ed|ing) (?:for|as|@)|officially activated|assigned to @|slot (?:is )?(?:taken|filled|claimed)|approved by the owner|no longer available|bounty (?:closed|cancelled|paid)|please proceed")
@@ -101,7 +102,7 @@ def alert(repo, issue, reward, count):
     risk = "Unescrowed" if re.search(r"(?i)no escrow|not escrowed",body) else "Payment unverified"
     from tailored import compose
     draft = compose(title,body,plan)+" I use AI assistance. Is that permitted, and is there any upfront cost?"
-    return (f"<b>{html.escape(title)}</b>\n{repo} #{number} · {issue['created_at'][:16].replace('T',' ')} UTC\n"
+    return (f"<b>UNVERIFIED · NO APPLICATION SENT</b>\n<b>{html.escape(title)}</b>\n{repo} #{number} · {issue['created_at'][:16].replace('T',' ')} UTC\n"
             f"{reward} · ~{count} applicants · {effort}\n"
             + ("Deadline: "+deadline[1]+"\n" if deadline else "")
             + f"{risk} · {ai}\n{note}Never pay to apply or claim.\n"
@@ -110,13 +111,20 @@ def alert(repo, issue, reward, count):
 
 def discover(since):
     yield from github(f"repos/{CRUST}/issues", state="open", sort="created", direction="desc", since=since, per_page=100)
-    for query in ["label:bounty", "bounty in:title -repo:bad-antics/lateralus-lang -repo:zhangjiayang6835-cyber/bounty-plaza"]:
-        for page in range(1,3 if query.startswith("label:") else 4):
-            result = github("search/issues",q=f"is:issue is:open no:assignee created:>={since} "+query,
+    for query in ["label:bounty", "bounty in:title"]:
+        query += " -repo:bad-antics/lateralus-lang -repo:zhangjiayang6835-cyber/bounty-plaza -repo:Bx1-dev/bounty-board -repo:alfrexo95/bounty-bot"
+        # Always cover newest first, rotate overflow pages across runs.
+        pages = [1,2] if query.startswith("label:") else [1,2,3]
+        for page in pages:
+            result = github("search/issues",q=f"is:issue is:open no:assignee comments:<3 created:>={since} "+query,
                             sort="created",order="desc",per_page=100,page=page)
             yield from result["items"]
             if page*100 >= result["total_count"]:
                 break
+            if page == 1:
+                last=min(10,(result["total_count"]+99)//100)
+                if last>pages[-1]:
+                    pages[-1]+=int(time.time()//300)%(last-pages[-1]+1)
 
 def remember(sent, key, now):
     sent[key] = now
@@ -133,12 +141,12 @@ def main():
     if not live:
         print("Preview only. Telegram secrets missing or preview selected.")
     now = int(time.time())
-    since = dt.datetime.fromtimestamp(now-86400, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    sent = {k:v for k,v in json.loads(STATE.read_text()).items() if k=="connected" or k.startswith(("watch:","track:","crust-lock:")) or now-v < 172800} if STATE.exists() else {}
+    since = dt.datetime.fromtimestamp(now-WINDOW, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    sent = {k:v for k,v in json.loads(STATE.read_text()).items() if k=="connected" or k.startswith(("watch:","track:","crust-lock:")) or now-v < WINDOW + 86400} if STATE.exists() else {}
     auto = live and bool(os.getenv("BOUNTY_APPLY_TOKEN","").strip()) and os.getenv("AUTO_APPLY")=="enabled"
     print("Auto-apply enabled" if auto else "Auto-apply inactive")
     if live and ("connected" not in sent or os.getenv("TEST_ALERT")=="true"):
-        send("✅ <b>Bounty Radar is connected</b>\nFive-minute schedule · GitHub issues under 24 hours old · under 3 visible candidates. Auto-apply: "+("on" if auto else "off"))
+        send("✅ <b>Bounty Radar is connected</b>\nFive-minute schedule · GitHub issues up to 7 days old · under 3 visible candidates · prior payout proof required. Auto-apply: "+("on" if auto else "off"))
         remember(sent,"connected",now)
     try:
         sol = float(fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd")["solana"]["usd"])
@@ -172,6 +180,11 @@ def main():
             if n is None or item["comments"] != len(comments):
                 continue
             n = max(n,len({c["user"]["login"].lower() for c in comments if c["author_association"] not in TEAM}))
+            import reputation
+            terms = item["title"]+" "+(item.get("body") or "")
+            if reputation.FEES.search(reputation.FREE.sub("",terms)) or any(
+                re.search(r"(?i)payment dispute|never paid|not paid|scam|deposit required|fee required", c.get("body") or "") for c in comments):
+                continue
             from applications import SKILLS
             if not any(re.search(pattern,item["title"]+" "+(item.get("body") or ""),re.I) for pattern,_,_ in SKILLS):
                 continue
