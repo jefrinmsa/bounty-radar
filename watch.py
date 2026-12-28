@@ -78,6 +78,14 @@ def monitor():
         except RuntimeError:
             print("Watch request failed")
             failed = True
+    config = os.getenv("ISSUE_WATCH","")
+    if config.lower().startswith("solizardking/crust#949@"):
+        from crust_lock import reviews
+        login,since = config.split("@",1)[1].split(":",1)
+        try:
+            reviews(login,since,json.loads(STATE.read_text()) if STATE.exists() else {})
+        except RuntimeError:
+            print("::warning::BS-01 pull request check unavailable")
     if failed:
         raise SystemExit("Incomplete watch check")
 

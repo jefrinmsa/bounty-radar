@@ -43,3 +43,14 @@ Only GitHub auto-posts are automatically tracked. Public Superteam and OSS Issue
 listing snapshots and GitHub references to all four external sites are discovery only.
 These sources are partial. Submission and comment counts are not applicant totals.
 See the platform step for per-source warnings. No application credential is passed to it.
+
+## Crust BS-01 lock
+The scanner and the final posting step check Crust's bounties/ledger.json.
+Issue 949 must be recorded for the configured owner as accepted or paid with
+a completion timestamp, and the owner must have no unfinished Crust slots.
+Missing or unexpected data pauses only Crust. Alerts continue and a transition
+message is sent when eligibility changes. Existing cost, AI and applicant rules
+still apply. An issue closure or PR merge by itself cannot release the lock.
+Keep ISSUE_WATCH on #949 for review alerts. Mention BS-01 or #949 in the PR
+title or description. Reviews and comments are checked for matching PRs among
+the 100 most recently updated Crust PRs.

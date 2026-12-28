@@ -7,6 +7,7 @@ import time
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 import radar as r
+import crust_lock
 from tailored import detail, compose
 
 MARK = "<!-- bounty-radar-application-v1 -->"
@@ -115,7 +116,7 @@ def attempt(repo, number, sol, sent):
     issue = r.github(path)
     if issue["repository_url"]!="https://api.github.com/repos/"+repo or issue["number"] != number:
         return False
-    if repo == r.CRUST:
+    if crust_lock.is_crust(repo):
         fork = r.github(f"repos/{login}/Crust")
         if fork.get("parent",{}).get("full_name") != repo:
             return False
@@ -124,6 +125,9 @@ def attempt(repo, number, sol, sent):
     if not match or f"applied:{issue['id']}" in sent:
         return False
     message = draft(issue,repo,match)
+    # Recheck immediately before the write, even for callers outside the scanner.
+    if crust_lock.is_crust(repo) and not crust_lock.check(login)[0]:
+        return False
     comment = private_api(path+"/comments",{"body":message})
     key = f"track:{repo}#{number}@{login}:"+comment["created_at"]
     now = int(time.time())

@@ -97,7 +97,7 @@ def alert(repo, issue, reward, count):
                         ("confirm the acceptance criteria, implement the smallest scoped change and include reproducible checks", "Unknown — check scope"))
     deadline = re.search(r"(?i)deadline\s*:?\s*([A-Za-z]+ \d{1,2},? 20\d\d|20\d\d-\d\d-\d\d)",body)
     ai = "Disclosure required" if re.search(r"(?i)ai disclosure|disclose.{0,10}ai",body) else "Confirm AI permission first"
-    note = "Star + fork before asking. One active slot. " if repo == CRUST else ""
+    note = "Check your active slot before applying. Star and fork required. " if repo.lower() == CRUST.lower() else ""
     risk = "Unescrowed" if re.search(r"(?i)no escrow|not escrowed",body) else "Payment unverified"
     from tailored import compose
     draft = compose(title,body,plan)+" I use AI assistance. Is that permitted, and is there any upfront cost?"
@@ -134,7 +134,7 @@ def main():
         print("Preview only. Telegram secrets missing or preview selected.")
     now = int(time.time())
     since = dt.datetime.fromtimestamp(now-86400, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    sent = {k:v for k,v in json.loads(STATE.read_text()).items() if k=="connected" or k.startswith(("watch:","track:")) or now-v < 172800} if STATE.exists() else {}
+    sent = {k:v for k,v in json.loads(STATE.read_text()).items() if k=="connected" or k.startswith(("watch:","track:","crust-lock:")) or now-v < 172800} if STATE.exists() else {}
     auto = live and bool(os.getenv("BOUNTY_APPLY_TOKEN","").strip()) and os.getenv("AUTO_APPLY")=="enabled"
     print("Auto-apply enabled" if auto else "Auto-apply inactive")
     if live and ("connected" not in sent or os.getenv("TEST_ALERT")=="true"):
@@ -144,6 +144,8 @@ def main():
         sol = float(fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd")["solana"]["usd"])
     except (RuntimeError,ValueError,KeyError,TypeError):
         sol = 0
+    import crust_lock
+    crust_ok = auto and crust_lock.report(sent,now,os.getenv("GITHUB_REPOSITORY_OWNER",""))
     seen, candidates = set(), []
     errors = 0
     try:
@@ -173,7 +175,7 @@ def main():
             from applications import SKILLS
             if not any(re.search(pattern,item["title"]+" "+(item.get("body") or ""),re.I) for pattern,_,_ in SKILLS):
                 continue
-            if auto and n is not None and n < 3:
+            if auto and n is not None and n < 3 and (not crust_lock.is_crust(repo) or crust_ok):
                 from applications import plan, attempt, account
                 if plan(item,repo,comments,sol,account()):
                     try:
