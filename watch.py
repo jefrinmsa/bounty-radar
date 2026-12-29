@@ -86,6 +86,9 @@ def monitor():
             reviews(login,since,json.loads(STATE.read_text()) if STATE.exists() else {})
         except RuntimeError:
             print("::warning::BS-01 pull request check unavailable")
+    from po_evid_watch import monitor as monitor_po_evid
+    if not monitor_po_evid():
+        failed = True
     if failed:
         raise SystemExit("Incomplete watch check")
 
